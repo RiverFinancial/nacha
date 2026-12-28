@@ -80,16 +80,17 @@ defmodule Nacha.BatchTest do
                            "632999999992012345678        00000002001234567890     Bob Loblaw              0123456780000002",
                            "627999999992012345678        00000002001234567890     Bob Loblaw              0123456780000003",
                            "637999999992012345678        00000003001234567890     Bob Loblaw              0123456780000004",
-                           "820000000403999999960000000005000000000003001234567890                         123456780000001"
+                           "820000000503999999960000000005000000000003001234567890                         123456780000001"
                          ],
                          "\n"
                        )
 
   describe "building a batch" do
-    test "sets the entry count" do
+    test "counts entries and addenda in the entry count" do
       {:ok, batch} = Batch.build(@entries, @valid_params)
 
-      assert batch.control_record.entry_count == 4
+      # 4 entries, 1 addendum
+      assert batch.control_record.entry_count == 5
     end
 
     test "sets the credit & debit totals" do
@@ -195,7 +196,8 @@ defmodule Nacha.BatchTest do
       {:ok, batch} = Batch.build(@entries, @valid_params, offset)
 
       assert Enum.count(batch.entries) == Enum.count(@entries) + 1
-      assert batch.control_record.entry_count == Enum.count(@entries) + 1
+      # @entries has 1 addendum, plus the offset entry
+      assert batch.control_record.entry_count == Enum.count(@entries) + 2
       offset_entry = batch.entries |> List.last()
 
       entries_credits_debits_diff =
@@ -231,7 +233,8 @@ defmodule Nacha.BatchTest do
       {:ok, batch} = Batch.build(@credit_entries, @valid_params, offset)
 
       assert Enum.count(batch.entries) == Enum.count(@credit_entries) + 1
-      assert batch.control_record.entry_count == Enum.count(@credit_entries) + 1
+      # @credit_entries has 1 addendum, plus the offset entry
+      assert batch.control_record.entry_count == Enum.count(@credit_entries) + 2
       offset_entry = batch.entries |> List.last()
 
       total_credit_amount =
