@@ -137,7 +137,7 @@ defmodule Nacha.File do
     control_params =
       %{batch_count: length(file.batches)}
       |> add_entry_count(file)
-      |> add_block_count(file)
+      |> add_block_count
       |> add_entry_hash(file)
       |> add_total_debits(file)
       |> add_total_credits(file)
@@ -154,19 +154,12 @@ defmodule Nacha.File do
 
   defp generate_filler_records(0), do: []
 
-  defp line_count(%__MODULE__{batches: batches, control_record: control}),
-    do: line_count(batches, control)
+  defp line_count(%__MODULE__{control_record: control}),
+    do: line_count(control)
 
-  defp line_count(batches, %{entry_count: entry_count, batch_count: batch_count}),
-       do: entry_count + addenda_count(batches) + 2 * batch_count + 2
-
-  defp addenda_count(batches) do
-    batches
-    |> Stream.flat_map(fn batch ->
-      Enum.map(batch.entries, &Enum.count(&1.addenda))
-    end)
-    |> Enum.sum()
-  end
+  # entry_count already includes the addenda records
+  defp line_count(%{entry_count: entry_count, batch_count: batch_count}),
+    do: entry_count + 2 * batch_count + 2
 
   defp fill_count(lines) do
     case rem(lines, 10) do
@@ -183,9 +176,9 @@ defmodule Nacha.File do
     )
   end
 
-  defp add_block_count(params, file) do
+  defp add_block_count(params) do
     count =
-      (line_count(file.batches, params) / 10)
+      (line_count(params) / 10)
       |> Float.ceil()
       |> trunc
 

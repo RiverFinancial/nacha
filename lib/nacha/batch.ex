@@ -89,7 +89,7 @@ defmodule Nacha.Batch do
       params,
       %{
         entries: entries,
-        entry_count: length(entries),
+        entry_count: entry_addenda_count(entries),
         entry_hash: calculate_hash(entries),
         total_credits: credit_total,
         total_debits: debit_total,
@@ -191,7 +191,7 @@ defmodule Nacha.Batch do
         control_record
         | service_class_code: @service_class_codes.mixed,
           entry_hash: calculate_hash(new_entries),
-          entry_count: length(new_entries),
+          entry_count: entry_addenda_count(new_entries),
           total_debits: max_amount,
           total_credits: max_amount
       }
@@ -235,6 +235,10 @@ defmodule Nacha.Batch do
     |> Enum.group_by(&credit_or_debit/1, &get_amount/1)
     |> sums()
   end
+
+  # The Entry/Addenda Count covers both type 6 and type 7 records.
+  defp entry_addenda_count(entries),
+    do: entries |> Enum.map(&(1 + length(&1.addenda))) |> Enum.sum()
 
   defp calculate_hash(entries) do
     entries
